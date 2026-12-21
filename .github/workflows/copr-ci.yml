@@ -27,6 +27,11 @@ on:
         required: false
         type: number
         default: 90
+      artifact_retention_days:
+        description: 'Number of days to keep RPM artifacts in GitHub Actions.'
+        required: false
+        type: number
+        default: 90
     secrets:
       COPR_BETA_WEBHOOK_TOKEN:
         description: 'Copr beta webhook token. This should be a secret.'
@@ -44,6 +49,7 @@ env:
   INPUTS_COPR_OWNERNAME: ${{ inputs.copr_ownername }}
   INPUTS_GITHUB_ORG_OWNER: ${{ inputs.github_org_owner }}
   INPUTS_JOB_TIMEOUT: ${{ inputs.job_timeout }}
+  INPUTS_ARTIFACT_RETENTION_DAYS: ${{ inputs.artifact_retention_days }}
   SECRETS_COPR_BETA_WEBHOOK_TOKEN: ${{ secrets.COPR_BETA_WEBHOOK_TOKEN }}
   SECRETS_COPR_STABLE_WEBHOOK_TOKEN: ${{ secrets.COPR_STABLE_WEBHOOK_TOKEN }}
   SECRETS_COPR_CLI_CONFIG: ${{ secrets.COPR_CLI_CONFIG }}
@@ -63,7 +69,8 @@ jobs:
       contents: read
     runs-on: ubuntu-latest
     steps:
-      - name: Debug inputs
+      - name: Check inputs
+        shell: bash
         run: |
           echo "inputs:"
           echo "copr_pr_webhook_token: ${INPUTS_COPR_PR_WEBHOOK_TOKEN}"
@@ -71,6 +78,12 @@ jobs:
           echo "copr_ownername: ${INPUTS_COPR_OWNERNAME}"
           echo "auto_update_package: ${INPUTS_AUTO_UPDATE_PACKAGE}"
           echo "job_timeout: ${INPUTS_JOB_TIMEOUT}"
+          echo "artifact_retention_days: ${INPUTS_ARTIFACT_RETENTION_DAYS}"
+
+          if [[ ! "${INPUTS_ARTIFACT_RETENTION_DAYS}" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::artifact_retention_days must be a positive integer."
+            exit 1
+          fi
 
       - name: Test secrets
         id: test_secrets
@@ -435,7 +448,8 @@ jobs:
           find . -type f -name "*.rpm" ! -name "*.src.rpm" | while read -r file; do
             name=build-$(basename "$file")
             echo "==> Uploading $name, file: $file"
-            zip -j - "$file" | gh-actions-artifact-client.js upload "${name}" --retentionDays=7
+            zip -j - "$file" | gh-actions-artifact-client.js upload "${name}" \
+              --retentionDays="${INPUTS_ARTIFACT_RETENTION_DAYS}"
           done
 
   conclude:

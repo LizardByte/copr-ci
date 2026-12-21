@@ -59,11 +59,16 @@ You can replicate this in your own org, by following the examples here.
          copr_ownername: "<fill in your copr owner>"
          auto_update_package: true
          job_timeout: 60
+         # artifact_retention_days: 7
        secrets:
          COPR_BETA_WEBHOOK_TOKEN: ${{ secrets.COPR_BETA_WEBHOOK_TOKEN }}
          COPR_STABLE_WEBHOOK_TOKEN: ${{ secrets.COPR_STABLE_WEBHOOK_TOKEN }}
          COPR_CLI_CONFIG: ${{ secrets.COPR_CLI_CONFIG }}
    ```
+
+   The workflow requests 90 days of retention for new RPM uploads to GitHub Actions, subject to the repository's
+   retention limit. Set `artifact_retention_days` to a positive integer to override this period. Uncomment the
+   example above to keep the previous seven-day period. This setting does not affect builds stored in Copr.
 
 3. Add the following secrets to the org:
 
